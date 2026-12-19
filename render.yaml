@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: inboundflow
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm run render:build
+    startCommand: npm run render:start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SERVE_CLIENT
+        value: "true"
+      # On Render's free tier, local disk is ephemeral (DB resets & auto-reseeds on redeploy/restart).
+      # To persist data permanently, attach a Render Disk at /var/data and change DB_PATH to /var/data/inboundflow.db.
+      - key: DB_PATH
+        value: ./data/inboundflow.db
