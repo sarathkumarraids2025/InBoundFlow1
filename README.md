@@ -1,96 +1,158 @@
-# InboundFlow – Smart Material Tracking & Production Readiness
+# InboundFlow – Smart Material Tracking & Production Readiness Management System
 
-Code Variant National Level Hackathon · Protocol 03 · Problem CV-P03-043.
-Tracks material through **PO → Dispatch → Gate Arrival → Stores Receipt → Stock Ledger → Production Readiness**.
-Demo build with synthetic data only. Not a production system.
+**Code Variant – National Level Hackathon | Protocol 03 | Problem ID: CV-P03-043**
 
-## Run on Windows (VS Code + PowerShell)
+## Project Overview
 
-Requires Node.js 18+ (20/22 LTS or 24/25 supported). If PowerShell blocks `npm.ps1`, use `npm.cmd` instead.
+InboundFlow is an intelligent material tracking and production readiness management system designed to improve material visibility and inventory management in manufacturing industries.
 
-```powershell
-cd inboundflow
-npm.cmd run install:all     # installs root, server and client dependencies
-npm.cmd run seed            # (re)creates the SQLite DB with demo data
-npm.cmd run dev             # API on :5000 and web app on :5173
+It provides end-to-end tracking of materials from Purchase Order creation to Production Readiness, helping organizations monitor material movement, identify shortages, prevent incorrect stock entries and make informed production decisions.
+
+## Problem Statement
+
+Manufacturing industries often face difficulties in tracking incoming materials, managing inventory, identifying shortages and ensuring timely production. Manual tracking can lead to inaccurate stock records, delayed updates and production interruptions.
+
+## Proposed Solution
+
+InboundFlow provides a centralized digital platform to track material movement, maintain accurate stock records, monitor material availability and evaluate production readiness.
+
+## Key Features
+
+1. **Centralized Dashboard** – Displays material tracking and operational status.
+2. **Purchase Order Management** – Tracks purchase orders and outstanding quantities.
+3. **Dispatch Tracking** – Monitors dispatched materials.
+4. **Gate Arrival Management** – Records incoming material arrivals.
+5. **Stores Receipt Management** – Records accepted, damaged and rejected quantities.
+6. **Stock Ledger** – Maintains transaction-based inventory records.
+7. **Production Readiness** – Identifies whether materials are READY, PARTIALLY READY or NOT READY.
+8. **Shortage Detection** – Identifies material shortages and suggests procurement quantities.
+9. **Real-Time Updates** – Uses Socket.IO for live updates.
+10. **Role-Based Access** – Supports different operational user roles.
+11. **Audit Tracking** – Maintains records of important transactions.
+12. **CSV Export** – Supports exporting operational data.
+
+## Material Tracking Workflow
+
+Purchase Order → Dispatch → Gate Arrival → Stores Receipt → Stock Ledger → Production Readiness
+
+## Technology Stack
+
+- Frontend: React, TypeScript, Vite, Tailwind CSS
+- Backend: Node.js, Express.js
+- Database: SQLite
+- Real-Time Communication: Socket.IO
+- Authentication: JWT
+- Testing: Automated API Tests
+- Development Tools: VS Code, Git, GitHub
+- Deployment: Render
+
+## Innovation and Uniqueness
+
+- Complete material lifecycle visibility through a single platform.
+- Automatic stock updates based only on accepted quantities.
+- Prevention of duplicate and invalid material receipts.
+- Production readiness calculated using available inventory.
+- Automated shortage identification and procurement suggestions.
+- Immutable stock ledger and audit records.
+- Role-based access for different departments.
+
+## Expected Impact
+
+- Reduces manual material tracking.
+- Improves inventory accuracy.
+- Helps identify shortages early.
+- Improves coordination between stores and production teams.
+- Supports timely production planning.
+- Increases transparency and accountability.
+
+## Installation and Execution
+
+**Prerequisites:** Node.js 18+, npm and VS Code.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/sarathkumarraids2025/InBoundFlow1.git
+cd InBoundFlow1
 ```
 
-Open **http://localhost:5173**. The API is at http://localhost:5000/api (health: `/api/health`).
-If the database is empty, the server seeds itself on first start. Run `npm run seed` any time to reset to demo data.
+Install dependencies:
 
-Run separately if you prefer: `npm run server` and `npm run client` in two terminals.
+```bash
+npm.cmd run install:all
+```
 
-## Demo accounts (password `Demo@123`)
+Initialize demo data:
+
+```bash
+npm.cmd run seed
+```
+
+Start the application:
+
+```bash
+npm.cmd run dev
+```
+
+Open the application:
+
+http://localhost:5173
+
+## Demo Login Credentials
+
+Password for all accounts: `Demo@123`
 
 | Role | Email |
 |---|---|
 | Supply Chain Manager | manager@inboundflow.demo |
-| Gate & Stores Staff | gate@inboundflow.demo (also gate2@) |
+| Gate & Stores Staff | gate@inboundflow.demo |
 | Production Supervisor | production@inboundflow.demo |
 | Plant Leader | leader@inboundflow.demo |
 
-## Business rules (enforced on the server, inside SQLite transactions)
+## Testing
 
-- Gate arrival only logs an event. Stock is unchanged.
-- `Accepted = Physical − Damaged − Rejected`. Only accepted units increase stock, and each creates one immutable ledger row (previous → updated).
-- A receipt needs a gate arrival, cannot repeat for the same dispatch/lot (unique constraints), cannot exceed the dispatched quantity or the outstanding PO balance, and cannot use negative numbers.
-- Rejected attempts (duplicate, invalid quantity, no gate arrival) raise alerts and are audited.
-- Receipts, the stock ledger and the audit log are append-only (database triggers block UPDATE/DELETE).
-- Production readiness uses live accepted stock: **READY** = every material covered; **PARTIALLY READY** = at least one material covered, others short; **NOT READY** = no material fully covered. Stock is not reserved between production orders. Suggested procurement = shortage quantity.
-- Real-time: Socket.IO with role-based rooms. If the socket drops, the UI polls every 10 seconds.
+Run automated tests:
 
-## Tests
-
-```powershell
-npm test
-```
-Runs 26 end-to-end API checks against a temporary database: the full 100-unit / 95-accepted workflow, duplicate rejection, READY (90) vs NOT READY (120), role restrictions, invalid input, CSV export and audit immutability.
-To check persistence manually: log in, stop the server (Ctrl+C), start it again with `npm run server`, and refresh. Data is still there.
-
-## Structure
-
-```
-client/  React + TS + Vite + Tailwind (pages, components, layouts, context, services, hooks, types, utils)
-server/  Express + SQLite (routes, controllers, services, middleware, sockets, database/schema+seed)
+```bash
+npm.cmd test
 ```
 
-## Deploy on Render (Single Web Service — Recommended)
+The project includes 26 automated end-to-end API checks covering material tracking, stock calculations, duplicate receipt prevention, role restrictions, production readiness and audit records.
 
-InboundFlow ships with a ready-to-use `render.yaml` Blueprint. Express serves the built React app (`client/dist`), REST API (`/api`), and Socket.IO from the same URL — so no CORS issues and free-tier friendly.
+## Deployment on Render
 
-### Option A: Blueprint (Automatic)
-1. Push the `inboundflow` folder to a GitHub repository.
-2. Open [Render Dashboard](https://dashboard.render.com) → **New** → **Blueprint**.
-3. Connect your GitHub repo. Render reads `render.yaml` automatically.
-4. Click **Apply** to deploy. Your live URL will serve both UI and API.
+Build Command:
 
-### Option B: Manual Web Service
-1. Go to **New** → **Web Service** → select your repo (set **Root Directory** to `inboundflow` if it is a subfolder).
-2. Configure:
-   - **Runtime:** `Node`
-   - **Build Command:** `npm run render:build`
-   - **Start Command:** `npm run render:start`
-   - **Health Check Path:** `/api/health`
-3. Add Environment Variables:
-   - `NODE_VERSION` = `22`
-   - `NODE_ENV` = `production`
-   - `JWT_SECRET` = *(generate a strong random secret)*
-   - `SERVE_CLIENT` = `true`
-   - `DB_PATH` = `./data/inboundflow.db` (or `/var/data/inboundflow.db` with a Render Persistent Disk)
+```bash
+npm run render:build
+```
 
-> **Free-tier SQLite note:** Render's free tier uses an ephemeral filesystem, so the database resets and automatically re-seeds demo data on redeploy or restart. For permanent persistence across redeploys, attach a Render Disk mounted at `/var/data` and set `DB_PATH=/var/data/inboundflow.db`.
+Start Command:
 
-*(Optional separate deployment: if you host `client/` on Render Static Site / Vercel separately, set `VITE_API_URL=https://<your-backend>.onrender.com` on the frontend and `CLIENT_ORIGIN=https://<your-frontend-url>` with `SERVE_CLIENT=false` on the backend.)*
+```bash
+npm run render:start
+```
 
-## Troubleshooting
+Health Check Path:
 
-- **`better-sqlite3` native binary mismatch (e.g., Node.js 24/25):** InboundFlow automatically falls back to Node's built-in `node:sqlite` (`DatabaseSync`), so it runs with zero C++ build tools required.
-- **Port in use:** change `PORT` in `server/.env` (and the proxy target in `client/vite.config.ts`).
-- **PowerShell blocks `npm` scripts:** use `npm.cmd` (or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`).
-- **Blank data / want a fresh start:** stop the server, run `npm.cmd run seed`.
-- **Login & dashboard visuals:** photorealistic factory and warehouse images are bundled locally under `client/public/images/` and work offline.
-- **Seeded alerts:** some alerts (overdue POs, delayed dispatch) appear by design in the demo data.
+```text
+/api/health
+```
 
-## Notes
+The project includes a `render.yaml` Blueprint for simplified deployment.
 
-Only the JWT is stored in the browser; all business data lives in `server/data/inboundflow.db`. Change `JWT_SECRET` in `server/.env` for anything beyond a demo.
+## Future Enhancements
+
+- Integration with real-time ERP systems.
+- IoT-based material tracking.
+- Automated supplier notifications.
+- Advanced demand forecasting.
+- Production planning analytics.
+
+## Project Repository
+
+GitHub: https://github.com/sarathkumarraids2025/InBoundFlow1
+
+## Project Status
+
+Hackathon demonstration build using synthetic data. Not intended for production use without further validation and deployment hardening.
